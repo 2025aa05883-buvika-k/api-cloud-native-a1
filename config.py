@@ -1,0 +1,22 @@
+"""Central settings. Everyone imports from here; don't hardcode paths elsewhere."""
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).parent
+load_dotenv(ROOT / ".env")
+
+# ---- Data -----------------------------------------------------------------
+USE_TOY_DATA = os.getenv("USE_TOY_DATA", "true").lower() == "true"
+DATA_PATH = Path(os.getenv("DATA_PATH", ROOT / "data" / "raw" / "dataset.csv"))
+TARGET_COL = os.getenv("TARGET_COL", "churn")
+
+# ---- Outputs --------------------------------------------------------------
+REPORTS_DIR = ROOT / "reports"
+REPORTS_DIR.mkdir(exist_ok=True)
+
+# ---- Prefect --------------------------------------------------------------
+FLOW_NAME = "ds-pipeline"
+DEPLOYMENT_NAME = "every-2-min"
+SCHEDULE_SECONDS = 120  # assignment requirement: run every 2 minutes

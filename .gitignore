@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.pytest_cache/
+.DS_Store
+# keep folders, ignore generated output
+reports/*
+!reports/.gitkeep
+data/raw/*
+!data/raw/.gitkeep
+api/samples/*
+!api/samples/.gitkeep
