@@ -11,6 +11,8 @@ load_dotenv(ROOT / ".env")
 USE_TOY_DATA = os.getenv("USE_TOY_DATA", "true").lower() == "true"
 DATA_PATH = Path(os.getenv("DATA_PATH", ROOT / "data" / "raw" / "dataset.csv"))
 TARGET_COL = os.getenv("TARGET_COL", "churn")
+# comma-separated columns to drop at ingestion (IDs etc.), e.g. DROP_COLS=player_id,user_id
+DROP_COLS = [c.strip() for c in os.getenv("DROP_COLS", "").split(",") if c.strip()]
 
 # ---- Outputs --------------------------------------------------------------
 REPORTS_DIR = ROOT / "reports"

@@ -1,23 +1,28 @@
 """
-STAGE 3 - EXPLORATORY DATA ANALYSIS                        Owner: Person 2
+STAGE 3 - EXPLORATORY DATA ANALYSIS (assignment 1.4)       Owner: Member 2
 
-CONTRACT (do not change the signature):
-    run_eda(df: DataFrame) -> None
+Each function is its own Prefect task in pipeline.py, run in this order:
+    correlation_analysis -> categorical_analysis -> visualize
+    -> bin_features -> encode_features -> feature_importance
 
-Assignment checklist (1.4): correlation coefficients, numeric/categorical
-relationships, binning, encoding, feature importance, univariate and bivariate
-charts. Charts are saved to reports/ (git-ignored) and findings are logged.
+KEEP THE SIGNATURES; replace the bodies. Log findings with `log.info(...)`, save charts with
+`_save(fig, "name.png")` (goes to reports/, git-ignored). Remove the `todo(...)` line once done.
+
+    correlation_analysis(df) -> None       TODO: correlation coefficients (Pearson matrix + heatmap)
+    categorical_analysis(df) -> None       TODO: numeric-vs-categorical relations, chi-square tests
+    visualize(df)            -> None       TODO: univariate + bivariate charts
+    bin_features(df)         -> DataFrame  TODO: binning (equal-width and/or equal-frequency)
+    encode_features(df)      -> DataFrame  TODO: encode categoricals (e.g. one-hot), keep the target column
+    feature_importance(df)   -> None       TODO: feature importance (e.g. RandomForest); df is the ENCODED frame
 """
 import matplotlib
 
-matplotlib.use("Agg")  # no display needed (runs headless in the pipeline)
-import matplotlib.pyplot as plt
-import pandas as pd
-import seaborn as sns
-from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+matplotlib.use("Agg")  # headless: no display needed inside the pipeline
+import matplotlib.pyplot as plt  # noqa: E402,F401
+import pandas as pd  # noqa: E402
 
-import config
-from utils import get_logger
+import config  # noqa: E402,F401
+from utils import get_logger, todo  # noqa: E402,F401
 
 
 def _save(fig, name: str) -> None:
@@ -26,57 +31,35 @@ def _save(fig, name: str) -> None:
     plt.close(fig)
 
 
+def correlation_analysis(df: pd.DataFrame) -> None:
+    todo("Member 2", "correlation_analysis")
+
+
+def categorical_analysis(df: pd.DataFrame) -> None:
+    todo("Member 2", "categorical_analysis")
+
+
+def visualize(df: pd.DataFrame) -> None:
+    todo("Member 2", "visualize")
+
+
+def bin_features(df: pd.DataFrame) -> pd.DataFrame:
+    todo("Member 2", "bin_features")
+    return df
+
+
+def encode_features(df: pd.DataFrame) -> pd.DataFrame:
+    todo("Member 2", "encode_features")
+    return df
+
+
+def feature_importance(df: pd.DataFrame) -> None:
+    todo("Member 2", "feature_importance")
+
+
 def run_eda(df: pd.DataFrame) -> None:
-    log = get_logger()
-    target = config.TARGET_COL
-    num_cols = df.select_dtypes(include="number").columns.drop(target, errors="ignore").tolist()
-    cat_cols = df.select_dtypes(exclude="number").columns.tolist()
-
-    # 1. Correlation coefficients (numeric)
-    corr = df.select_dtypes(include="number").corr()
-    log.info(f"Correlation matrix:\n{corr.round(3).to_string()}")
-    fig, ax = plt.subplots(figsize=(7, 5))
-    sns.heatmap(corr, annot=True, fmt=".2f", cmap="coolwarm", ax=ax)
-    _save(fig, "correlation_heatmap.png")
-
-    # 2. Univariate: histograms of numeric features, counts of categorical
-    n = max(len(num_cols), 1)
-    fig, axes = plt.subplots(1, n, figsize=(4 * n, 3), squeeze=False)
-    for ax, col in zip(axes[0], num_cols):
-        sns.histplot(df[col], kde=True, ax=ax)
-    _save(fig, "univariate_numeric.png")
-    for col in cat_cols:
-        fig, ax = plt.subplots(figsize=(5, 3))
-        sns.countplot(x=col, data=df, ax=ax)
-        _save(fig, f"univariate_{col}.png")
-
-    # 3. Bivariate: numeric feature vs target, categorical vs numeric
-    if target in df.columns and num_cols:
-        fig, ax = plt.subplots(figsize=(5, 4))
-        sns.boxplot(x=target, y=num_cols[0], data=df, ax=ax)
-        _save(fig, f"bivariate_{num_cols[0]}_vs_{target}.png")
-    if cat_cols and num_cols:
-        grp = df.groupby(cat_cols[0])[num_cols[0]].mean()
-        log.info(f"Mean of '{num_cols[0]}' by '{cat_cols[0]}' (numeric vs categorical):\n{grp.to_string()}")
-
-    # 4. Binning
-    if num_cols:
-        df = df.copy()
-        df[f"{num_cols[0]}_bin"] = pd.cut(df[num_cols[0]], bins=4, labels=["low", "mid-low", "mid-high", "high"])
-        log.info(f"Binned '{num_cols[0]}':\n{df[f'{num_cols[0]}_bin'].value_counts().to_string()}")
-
-    # 5. Encoding (one-hot) + 6. Feature importance
-    if target in df.columns:
-        X = pd.get_dummies(df[num_cols + cat_cols], drop_first=False)
-        y = df[target]
-        is_clf = y.nunique() <= 10
-        model = (RandomForestClassifier if is_clf else RandomForestRegressor)(n_estimators=100, random_state=42)
-        model.fit(X, y)
-        imp = pd.Series(model.feature_importances_, index=X.columns).sort_values(ascending=False)
-        log.info(f"Encoded feature count: {X.shape[1]}")
-        log.info(f"Feature importance (RandomForest):\n{imp.round(4).to_string()}")
-        fig, ax = plt.subplots(figsize=(6, 4))
-        imp.head(10)[::-1].plot.barh(ax=ax)
-        _save(fig, "feature_importance.png")
-
-    log.info(f"EDA complete. Charts saved to {config.REPORTS_DIR}")
+    """Convenience wrapper (used by tests / standalone runs)."""
+    correlation_analysis(df)
+    categorical_analysis(df)
+    visualize(df)
+    feature_importance(encode_features(bin_features(df)))

@@ -1,11 +1,13 @@
 """
-API ACCESS + TESTING (starter)                             Owner: Person 4
+API ACCESS + TESTING (assignment 3.1 - 3.3)                Owner: Member 4
 
-Calls Prefect Cloud's built-in REST API, prints the status code and key
-details for each endpoint, and saves every response to api/samples/*.json
-(use these for the "sample request/response" part of the report).
+SKELETON. The plumbing is done (env handling, `call()` helper that prints the status code and
+saves request/response JSON to api/samples/ for the report). Your job: implement the functions
+below using Prefect Cloud's REST API, then show >= 4 application details (3.2) and test them
+in Postman/Bruno with screenshots (3.3). See api/README.md for the endpoint list.
 
-Setup:  copy .env.example -> .env and fill PREFECT_API_KEY + PREFECT_API_URL
+Setup:  copy .env.example -> .env and fill in PREFECT_API_KEY and either PREFECT_API_URL or
+        PREFECT_ACCOUNT_ID + PREFECT_WORKSPACE_ID (from YOUR Prefect Cloud account).
 Run:    python api/prefect_api.py
 """
 import json
@@ -21,60 +23,76 @@ load_dotenv(ROOT / ".env")
 SAMPLES = Path(__file__).parent / "samples"
 SAMPLES.mkdir(exist_ok=True)
 
-API_URL = os.getenv("PREFECT_API_URL", "").rstrip("/")
+FLOW_NAME = os.getenv("FLOW_NAME", "ds-pipeline")
 API_KEY = os.getenv("PREFECT_API_KEY", "")
-HEADERS = {"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"}
 
 
-def call(method: str, path: str, body: dict | None = None, name: str = "") -> requests.Response:
-    """Make a request, print status, save request+response as a sample file."""
-    url = f"{API_URL}{path}"
-    resp = requests.request(method, url, headers=HEADERS, json=body, timeout=30)
+def _base_url() -> str:
+    url = os.getenv("PREFECT_API_URL", "").rstrip("/")
+    if url:
+        return url
+    acc, ws = os.getenv("PREFECT_ACCOUNT_ID", ""), os.getenv("PREFECT_WORKSPACE_ID", "")
+    if acc and ws:
+        return f"https://api.prefect.cloud/api/accounts/{acc}/workspaces/{ws}"
+    return ""
+
+
+API_URL = _base_url()
+
+
+def call(method, path, body=None, name="", key=None):
+    """Send a request, print the status code, save request+response as api/samples/<name>.json.
+    Returns (status_code, parsed_json)."""
+    headers = {"Authorization": f"Bearer {API_KEY if key is None else key}",
+               "Content-Type": "application/json"}
+    resp = requests.request(method, f"{API_URL}{path}", headers=headers, json=body, timeout=30)
     print(f"\n[{resp.status_code}] {method} {path}")
-    sample = {"request": {"method": method, "path": path, "body": body},
-              "status_code": resp.status_code,
-              "response": resp.json() if resp.content else None}
+    try:
+        payload = resp.json()
+    except ValueError:
+        payload = resp.text
     if name:
-        (SAMPLES / f"{name}.json").write_text(json.dumps(sample, indent=2))
-    return resp
+        (SAMPLES / f"{name}.json").write_text(json.dumps(
+            {"request": {"method": method, "path": path, "body": body},
+             "status_code": resp.status_code, "response": payload}, indent=2))
+    return resp.status_code, payload
+
+
+# ------------------------------- TODO (Member 4) -------------------------------
+def get_flow():
+    """TODO 3.1: POST /flows/filter (body: {"flows": {"name": {"any_": [FLOW_NAME]}}}) to find the flow,
+    then GET /flows/{id}. Print name, id, created."""
+    raise NotImplementedError("TODO (Member 4): get_flow")
+
+
+def get_deployment(flow_id: str):
+    """TODO 3.1: POST /deployments/filter (filter by flow_id) then GET /deployments/{id}.
+    Print name, schedule(s), tags, work pool, paused."""
+    raise NotImplementedError("TODO (Member 4): get_deployment")
+
+
+def get_flow_runs(flow_id: str):
+    """TODO 3.1: POST /flow_runs/filter (sort START_TIME_DESC, limit 5) and POST /flow_runs/count.
+    Print run name, state, start time, total count."""
+    raise NotImplementedError("TODO (Member 4): get_flow_runs")
+
+
+def get_run_logs(flow_run_id: str):
+    """TODO (optional): POST /logs/filter with {"logs": {"flow_run_id": {"any_": [flow_run_id]}}}."""
+    raise NotImplementedError("TODO (Member 4): get_run_logs")
+
+
+def negative_tests():
+    """TODO 3.3: show error codes - GET /flows/<random uuid> -> 404; request with a wrong key -> 401/403."""
+    raise NotImplementedError("TODO (Member 4): negative_tests")
 
 
 def main() -> None:
     if not API_URL or not API_KEY:
-        sys.exit("Set PREFECT_API_URL and PREFECT_API_KEY in .env first (see .env.example).")
-
-    # 1. Flows
-    flows = call("POST", "/flows/filter", {"limit": 5}, "01_flows").json()
-    for f in flows:
-        print(f"  flow: {f['name']}  id={f['id']}  created={f['created']}")
-
-    # 2. Deployments (schedule, tags, status)
-    deps = call("POST", "/deployments/filter", {"limit": 5}, "02_deployments").json()
-    for d in deps:
-        print(f"  deployment: {d['name']}  schedules={d.get('schedules')}  tags={d.get('tags')}")
-
-    # 3. Flow runs (latest first)
-    runs = call("POST", "/flow_runs/filter",
-                {"limit": 5, "sort": "START_TIME_DESC"}, "03_flow_runs").json()
-    for r in runs:
-        print(f"  run: {r['name']}  state={r['state_type']}  start={r.get('start_time')}")
-
-    # 4. Run counts / success rate
-    count = call("POST", "/flow_runs/count", {}, "04_flow_run_count").json()
-    print(f"  total flow runs: {count}")
-
-    # 5. Logs of the latest run
-    if runs:
-        logs = call("POST", "/logs/filter",
-                    {"logs": {"flow_run_id": {"any_": [runs[0]["id"]]}}, "limit": 5},
-                    "05_logs").json()
-        for l in logs:
-            print(f"  log: {l['message'][:80]!r}")
-
-    # 6. Negative test: wrong path -> expect 404 (document in report)
-    call("GET", "/flows/00000000-0000-0000-0000-000000000000", name="06_not_found_404")
-
-    print(f"\nSamples saved in {SAMPLES}")
+        sys.exit("Set PREFECT_API_KEY and (PREFECT_API_URL or PREFECT_ACCOUNT_ID + "
+                 "PREFECT_WORKSPACE_ID) in .env first (see .env.example).")
+    # TODO (Member 4): call the functions above, e.g. flow = get_flow(); get_deployment(flow["id"]); ...
+    get_flow()
 
 
 if __name__ == "__main__":

@@ -10,8 +10,8 @@ Submission: `<groupid>.docx` or `<groupid>.pdf` + Google Drive video link
 | 1.1 | Problem statement (text) | P1 |
 | 1.2 | Dataset source page + `df.head()` / row count | P1 |
 | 1.3 | Log output: dtypes, summary stats, missing before/after, normalization | P1 |
-| 1.4 | Correlation heatmap, histograms, boxplot, feature importance, binning log | P2 |
-| 1.5 | Prefect Cloud dashboard: deployment w/ 2-min schedule, run list, a run's logs | P3 |
+| 1.4 | Correlation heatmap, chi-square log, histograms, boxplots, binning, encoding, feature importance | P2 |
+| 1.5 | Prefect Cloud dashboard: deployment w/ 2-min schedule, run list, a run's task runs + logs | P3 |
 | 3.x | Postman requests + responses + status codes | P4 |
 
 ## Contribution table (required)

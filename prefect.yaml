@@ -1,0 +1,28 @@
+# OPTIONAL - declarative deployment (faculty "Option D"). UNTESTED against Prefect Cloud.
+# The default, simpler route is `python deploy.py` (flow.serve), which needs no work pool.
+#
+# Use this only if the webinar/faculty expects `prefect deploy`:
+#   prefect cloud login
+#   prefect work-pool create wp1 --type process
+#   prefect worker start --pool wp1        # keep running in a second terminal
+#   prefect deploy                         # picks the deployment below
+#
+# NOTE: git_clone needs a PUBLIC repo (or credentials for a private one).
+name: api-cloud-native-a1
+
+pull:
+- prefect.deployments.steps.git_clone:
+    repository: https://github.com/2025aa05883-buvika-k/api-cloud-native-a1.git
+    branch: main
+
+deployments:
+- name: every-2-min
+  tags: ["assignment-1", "data-pipeline"]
+  description: "Ingest -> pre-process -> EDA pipeline, every 2 minutes"
+  entrypoint: pipeline.py:ds_pipeline
+  work_pool:
+    name: wp1
+  schedules:
+  - interval: 120.0
+    timezone: UTC
+    active: true

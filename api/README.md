@@ -14,19 +14,20 @@ Create the API key in Prefect Cloud -> profile -> API Keys.
 
 | # | Method + path | What it returns | Expected status |
 |---|---------------|-----------------|-----------------|
-| 1 | `POST /flows/filter` | Flow name, id, created time | 200 |
-| 2 | `POST /deployments/filter` | Deployment name, schedule (120 s), tags | 200 |
+| 1 | `POST /flows/filter` + `GET /flows/<id>` | Flow name, id, created time | 200 |
+| 2 | `POST /deployments/filter` + `GET /deployments/<id>` | Deployment name, schedule (120 s), tags, work pool | 200 |
 | 3 | `POST /flow_runs/filter` | Recent runs with state (Completed/Failed) | 200 |
 | 4 | `POST /flow_runs/count` | Total number of runs | 200 |
 | 5 | `POST /logs/filter` | Log lines of a run | 200 |
 | 6 | `GET /flows/<bad-uuid>` | Error (negative test) | 404 |
+| 7 | `POST /flows/filter` with a wrong key | Error (negative test) | 401/403 |
 
 The assignment needs **at least four** details displayed, so 1-4 is enough; 5 and 6 are a bonus.
 
 ## Two ways to do it
 
-**A. Script (fast):** `python api/prefect_api.py` - prints status codes and saves
-request/response JSON into `api/samples/`.
+**A. Script (fast):** implement the TODO functions in `api/prefect_api.py` (skeleton provided, with the
+`call()` helper that prints status codes and saves request/response JSON into `api/samples/`).
 
 **B. Postman / Bruno / Insomnia (for screenshots - "API client"):**
 1. New request -> method + `<BASE_URL><path>`
@@ -39,3 +40,8 @@ request/response JSON into `api/samples/`.
 - [ ] Table of endpoint / method / status code
 - [ ] At least one 404 or 401 (wrong key) negative test
 - [ ] Short explanation of what each detail means
+
+## Reference
+The faculty example (`04_dataops_pipeline/flows/flowAPI.py` and `deploymentAPI.py`) uses the same
+endpoints. Do **not** reuse its `.env` (it contains someone else's key and workspace IDs); create your own
+Prefect account and keys, as the professor instructed.
