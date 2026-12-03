@@ -19,6 +19,6 @@ REPORTS_DIR = ROOT / "reports"
 REPORTS_DIR.mkdir(exist_ok=True)
 
 # ---- Prefect --------------------------------------------------------------
-FLOW_NAME = "ds-pipeline"
+FLOW_NAME = "api-cloud-native-a1-pipeline"
 DEPLOYMENT_NAME = "every-2-min"
 SCHEDULE_SECONDS = 120  # assignment requirement: run every 2 minutes
