@@ -44,13 +44,37 @@ git clone <repo-url> && cd api-cloud-native-a1
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env                                  # Windows: copy .env.example .env
-python pipeline.py                                    # downloads the Kaggle data and runs the flow locally
-pytest -q                                             # 22 tests, ~30 s, no internet needed
+python pipeline.py                                    # downloads the Kaggle dataset and runs locally
+pytest -q                                             # should pass
 ```
-`python pipeline.py` needs **no Prefect account** (Prefect starts a temporary local server). Charts are
-written to `reports/`. If the Kaggle download fails, the flow falls back to the cached copy at
-`data/raw/dataset.csv` (created by the first successful run); on a first run **offline**, put the
-Kaggle CSV at that path. `USE_TOY_DATA=true` runs a tiny placeholder dataset instead.
+`python pipeline.py` needs **no Prefect account** (Prefect starts a temporary local server).
+Unimplemented steps log a `[TODO - Member X]` warning and pass the data through, so the pipeline
+always runs end to end while parts are still being written.
+
+## The one rule: keep the function signatures
+Each stage takes/returns a DataFrame. Replace the body of **your** function; don't rename it or
+change its arguments, and the pipeline keeps working. Delete the `todo(...)` line once you've
+implemented it.
+
+| Function | Signature | Owner |
+|----------|-----------|-------|
+| `ingest_data` | `() -> DataFrame` | M1 |
+| `show_basic_stats` | `(df) -> None` | M1 |
+| `impute_missing` | `(df) -> DataFrame` | M1 |
+| `normalize_data` | `(df) -> DataFrame` | M1 |
+| `correlation_analysis`, `categorical_analysis`, `visualize` | `(df) -> None` | M2 |
+| `bin_features`, `encode_features` | `(df) -> DataFrame` | M2 |
+| `feature_importance` | `(encoded_df) -> None` | M2 |
+
+Order in the flow: ingest -> basic stats -> impute -> normalize -> correlation -> chi-square ->
+visualization -> binning -> encoding -> feature importance. Each function is its own Prefect task,
+so each appears separately on the dashboard. Want another step? Tell Member 3 and it gets wired in.
+
+- Use `log = get_logger(); log.info(...)` (not `print`) so output shows on the Prefect dashboard.
+- Save charts with `_save(fig, "name.png")` in `eda.py` (goes to `reports/`).
+- The flow downloads the selected Kaggle dataset and keeps an ignored local CSV at
+  `data/raw/dataset.csv` for offline runs. Set `USE_TOY_DATA=true` to run on toy data.
+  See [Member 1 data setup](docs/MEMBER1_DATA_AND_PREPROCESSING.md).
 
 ## The pipeline (what runs, in order)
 
