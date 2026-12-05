@@ -1,0 +1,684 @@
+{
+  "info": {
+    "name": "Assignment 1 - Pipeline APIs (Prefect built-in + custom)",
+    "description": "Import into Postman, fill the collection variables (base_url, api_key), run the folders in order. Each request has tests that check the HTTP status code. See api/README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{api_key}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "A - Prefect built-in REST API (needs PREFECT_API_KEY)",
+      "item": [
+        {
+          "name": "1. Find the flow (POST /flows/filter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "const f = pm.response.json();",
+                  "pm.test(\"Flow found\", () => pm.expect(f.length).to.be.above(0));",
+                  "pm.collectionVariables.set(\"flow_id\", f[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/flows/filter",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flows\": {\n    \"name\": {\n      \"any_\": [\n        \"{{flow_name}}\"\n      ]\n    }\n  },\n  \"limit\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2. Get flow details (GET /flows/{id})",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Has the flow name\", () => pm.expect(pm.response.json().name).to.eql(pm.collectionVariables.get(\"flow_name\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/flows/{{flow_id}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "3. Find the deployment (POST /deployments/filter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Deployment found\", () => pm.expect(d.length).to.be.above(0));",
+                  "pm.collectionVariables.set(\"deployment_id\", d[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/deployments/filter",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flows\": {\n    \"id\": {\n      \"any_\": [\n        \"{{flow_id}}\"\n      ]\n    }\n  },\n  \"limit\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4. Get deployment details (GET /deployments/{id})",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Has a schedule\", () => pm.expect(d.schedules.length).to.be.above(0));",
+                  "pm.test(\"Interval is 120 s (every 2 minutes)\", () => pm.expect(Number(d.schedules[0].schedule.interval)).to.eql(120));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/deployments/{{deployment_id}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "5. Latest flow runs (POST /flow_runs/filter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Runs returned\", () => pm.expect(r.length).to.be.above(0));",
+                  "pm.collectionVariables.set(\"flow_run_id\", r[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/flow_runs/filter",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flows\": {\n    \"id\": {\n      \"any_\": [\n        \"{{flow_id}}\"\n      ]\n    }\n  },\n  \"flow_runs\": {\n    \"state\": {\n      \"type\": {\n        \"not_any_\": [\n          \"SCHEDULED\"\n        ]\n      }\n    }\n  },\n  \"sort\": \"START_TIME_DESC\",\n  \"limit\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "6. Count flow runs (POST /flow_runs/count)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Count is a number\", () => pm.expect(pm.response.json()).to.be.a(\"number\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/flow_runs/count",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flows\": {\n    \"id\": {\n      \"any_\": [\n        \"{{flow_id}}\"\n      ]\n    }\n  },\n  \"flow_runs\": {\n    \"state\": {\n      \"type\": {\n        \"not_any_\": [\n          \"SCHEDULED\"\n        ]\n      }\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "7. Logs of the latest run (POST /logs/filter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Log lines returned\", () => pm.expect(pm.response.json().length).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/logs/filter",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"logs\": {\n    \"flow_run_id\": {\n      \"any_\": [\n        \"{{flow_run_id}}\"\n      ]\n    }\n  },\n  \"sort\": \"TIMESTAMP_ASC\",\n  \"limit\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Negative: unknown flow id -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/flows/{{$guid}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "Negative: invalid body -> 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/flows/filter",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": \"not-a-number\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Negative: wrong API key -> 401/403 (Prefect Cloud only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejected with 401 or 403\", () => pm.expect([401, 403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/flows/filter",
+            "description": "A local Prefect server has no authentication, so this one only fails there.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "pnu_wrong_key",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "B - Custom API (python api/custom_api.py)",
+      "item": [
+        {
+          "name": "GET /health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"status ok\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{custom_api_key}}",
+                "description": "Only needed if CUSTOM_API_KEY is set"
+              }
+            ],
+            "url": "{{custom_url}}/health",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /flow",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has name\", () => pm.expect(pm.response.json().name).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{custom_api_key}}",
+                "description": "Only needed if CUSTOM_API_KEY is set"
+              }
+            ],
+            "url": "{{custom_url}}/flow",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /deployment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"schedule text\", () => pm.expect(pm.response.json().schedule).to.include(\"120\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{custom_api_key}}",
+                "description": "Only needed if CUSTOM_API_KEY is set"
+              }
+            ],
+            "url": "{{custom_url}}/deployment",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /runs?limit=5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"list of runs\", () => pm.expect(r).to.be.an(\"array\"));",
+                  "if (r.length) pm.collectionVariables.set(\"flow_run_id\", r[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{custom_api_key}}",
+                "description": "Only needed if CUSTOM_API_KEY is set"
+              }
+            ],
+            "url": "{{custom_url}}/runs?limit=5",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /runs/count",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"total_runs is a number\", () => pm.expect(pm.response.json().total_runs).to.be.a(\"number\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{custom_api_key}}",
+                "description": "Only needed if CUSTOM_API_KEY is set"
+              }
+            ],
+            "url": "{{custom_url}}/runs/count",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /runs/{id}/logs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{custom_api_key}}",
+                "description": "Only needed if CUSTOM_API_KEY is set"
+              }
+            ],
+            "url": "{{custom_url}}/runs/{{flow_run_id}}/logs?limit=20",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /summary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has flow + deployment\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"flow\"); pm.expect(b).to.have.property(\"deployment\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{custom_api_key}}",
+                "description": "Only needed if CUSTOM_API_KEY is set"
+              }
+            ],
+            "url": "{{custom_url}}/summary",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /reports",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{custom_api_key}}",
+                "description": "Only needed if CUSTOM_API_KEY is set"
+              }
+            ],
+            "url": "{{custom_url}}/reports",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Negative: unknown run -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{custom_api_key}}",
+                "description": "Only needed if CUSTOM_API_KEY is set"
+              }
+            ],
+            "url": "{{custom_url}}/runs/00000000-0000-0000-0000-000000000000/logs",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Negative: invalid run id -> 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{custom_api_key}}",
+                "description": "Only needed if CUSTOM_API_KEY is set"
+              }
+            ],
+            "url": "{{custom_url}}/runs/not-a-uuid/logs",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://api.prefect.cloud/api/accounts/<ACCOUNT_ID>/workspaces/<WORKSPACE_ID>"
+    },
+    {
+      "key": "api_key",
+      "value": "<PREFECT_API_KEY>"
+    },
+    {
+      "key": "flow_name",
+      "value": "api-cloud-native-a1-pipeline"
+    },
+    {
+      "key": "custom_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "custom_api_key",
+      "value": ""
+    },
+    {
+      "key": "flow_id",
+      "value": ""
+    },
+    {
+      "key": "deployment_id",
+      "value": ""
+    },
+    {
+      "key": "flow_run_id",
+      "value": ""
+    }
+  ]
+}
