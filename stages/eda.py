@@ -38,7 +38,6 @@ def _save(fig, name: str) -> None:
 
 
 def correlation_analysis(df: pd.DataFrame) -> None:
-    df.drop(["PlayerID"],axis=1,inplace=True)
     df1 = df.select_dtypes(exclude=['object', 'string'])
     pearson_corr = df1.corr(method='pearson')
 
@@ -46,6 +45,7 @@ def correlation_analysis(df: pd.DataFrame) -> None:
 
     high_corr = pearson_corr.unstack()
     high_corr = high_corr[(high_corr > 0.7) & (high_corr < 1.0)]
+    cols = high_corr.reset_index().iloc[:, :2]
     if len(high_corr) > 0:
         log.info(f"Pearson Correlation significant (> 0.7) for: {[cols.iloc[i,0] + ' & ' + cols.iloc[i,1] for i in range(len(cols))]}")
     else: log.info(r"No columns share significant correlation. Pearson Correlation < 0.7")
@@ -65,13 +65,14 @@ def categorical_analysis(df: pd.DataFrame) -> None:
         log.info(f"{first} vs {second} — χ² = {chi2:.2f}, p = {p_value:.4g}")
 
 def visualize(df: pd.DataFrame) -> None:
+    df1 = df.copy()
     fig, ax = plt.subplots(figsize=(7, 4))
-    sns.histplot(data=df, x="Age", bins=15, ax=ax)
-    ax.set(title="Player age distribution", xlabel="Age", ylabel="Players")
-    _save(fig, "player_age_distribution.png")
+    sns.countplot(data=df1, x="GameDifficulty", ax=ax)
+    ax.set(title="Players by game difficulty",xlabel="Game difficulty",ylabel="Player count")
+    _save(fig, "Game_difficulty.png")
 
     fig, ax = plt.subplots(figsize=(7, 4))
-    sns.scatterplot(data=df,x="SessionsPerWeek",y="AvgSessionDurationMinutes",alpha=0.15,s=12,ax=ax)
+    sns.scatterplot(data=df1,x="SessionsPerWeek",y="AvgSessionDurationMinutes",alpha=0.15,s=12,ax=ax)
     ax.set(title="Session frequency vs duration",xlabel="Sessions per week",ylabel="Average session duration (minutes)")
     _save(fig, "session_frequency_vs_duration.png")
 
@@ -85,13 +86,14 @@ def visualize(df: pd.DataFrame) -> None:
 
 
 def bin_features(df: pd.DataFrame) -> pd.DataFrame:
-    numeric_cols = df.select_dtypes(include="number").columns
-    numeric_cols = numeric_cols.drop(["PlayerID", "InGamePurchases"], errors="ignore")
+    df1 = df.copy()
+    numeric_cols = df1.select_dtypes(include="number").columns
+    numeric_cols = numeric_cols.drop(["PlayerID","InGamePurchases"], errors="ignore")
 
     for column in numeric_cols:
-        df[f"{column}_bin"] = pd.cut(df[column], bins=4)
+        df1[f"{column}_bin"] = pd.cut(df1[column], bins=4)
 
-    return df
+    return df1
 
 def encode_features(df: pd.DataFrame) -> pd.DataFrame:
     df["EngagementLevel"] = df["EngagementLevel"].map({"Low": 0,"Medium": 1,"High": 2}).astype("Int64")
@@ -104,7 +106,6 @@ def encode_features(df: pd.DataFrame) -> pd.DataFrame:
     df[dummies.columns] = dummies
 
     return df
-
 
 def feature_importance(df: pd.DataFrame) -> None:
     X = df.drop(columns=["EngagementLevel", "PlayerID"], errors="ignore")
@@ -122,5 +123,7 @@ def run_eda(df: pd.DataFrame) -> None:
     """Convenience wrapper (used by tests / standalone runs)."""
     correlation_analysis(df)
     categorical_analysis(df)
-    visualize(df)
-    feature_importance(encode_features(bin_features(df)))
+    visualize(bin_features(df))
+    feature_importance(encode_features(df))
+
+
