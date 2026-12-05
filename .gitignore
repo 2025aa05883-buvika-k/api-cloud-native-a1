@@ -8,6 +8,7 @@ venv/
 # keep folders, ignore generated output
 reports/*
 !reports/.gitkeep
+# Local Kaggle download and offline fallback
 data/raw/*
 !data/raw/.gitkeep
 api/samples/*
