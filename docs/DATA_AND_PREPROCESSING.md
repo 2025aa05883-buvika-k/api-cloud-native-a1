@@ -6,7 +6,7 @@ A game product team wants to understand which gameplay behaviors are associated 
 
 ## 1.2 Dataset and ingestion
 
-The team selected `online_gaming_behavior_dataset.csv` from the notebook’s Input tab. [Player Engagement Analysis & Prediction on Kaggle](https://www.kaggle.com/code/sulaniishara/player-engagement-analysis-prediction/input)
+The dataset used is `online_gaming_behavior_dataset.csv`, as listed in the notebook’s Input tab. [Player Engagement Analysis & Prediction on Kaggle](https://www.kaggle.com/code/sulaniishara/player-engagement-analysis-prediction/input)
 
 Rabie El Kharoua published the source data as *Predict Online Gaming Behavior Dataset*, version 1, under CC BY 4.0. The bundled CSV is an unmodified copy of the source file, placed at the repository’s expected path. [Original Kaggle dataset](https://www.kaggle.com/datasets/rabieelkharoua/predict-online-gaming-behavior-dataset) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 

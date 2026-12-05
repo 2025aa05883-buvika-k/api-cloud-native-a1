@@ -1,4 +1,4 @@
-"""Load the selected Kaggle dataset, with a local CSV fallback."""
+"""Data ingestion (assignment item 1.2): load the Kaggle dataset, with a local CSV fallback."""
 from io import BytesIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -20,8 +20,8 @@ KAGGLE_CSV = "online_gaming_behavior_dataset.csv"
 KAGGLE_HEADERS = {"User-Agent": "api-cloud-native-a1/1.0", "Accept": "application/zip"}
 
 
-def _placeholder_data() -> pd.DataFrame:
-    """Tiny placeholder so the pipeline runs end to end before the real data exists."""
+def _toy_data() -> pd.DataFrame:
+    """Small synthetic dataset for quick offline smoke tests (USE_TOY_DATA=true)."""
     rng = np.random.default_rng(42)
     n = 100
     return pd.DataFrame({
@@ -92,8 +92,8 @@ def ingest_data() -> pd.DataFrame:
         raise ValueError(f"Remove the target column {config.TARGET_COL!r} from DROP_COLS.")
 
     if config.USE_TOY_DATA:
-        log.info("Ingesting PLACEHOLDER dataset (set USE_TOY_DATA=false to use the real one)")
-        df = _placeholder_data()
+        log.info("Ingesting the small synthetic test dataset (set USE_TOY_DATA=false to use the real one)")
+        df = _toy_data()
     else:
         df = _load_kaggle_or_cache()
 

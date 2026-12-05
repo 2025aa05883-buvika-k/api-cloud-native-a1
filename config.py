@@ -1,4 +1,4 @@
-"""Central settings. Everyone imports from here; don't hardcode paths elsewhere."""
+"""Central settings (dataset, target column, output folder, Prefect names). All modules import from here."""
 import os
 from pathlib import Path
 
@@ -21,4 +21,4 @@ REPORTS_DIR.mkdir(exist_ok=True)
 # ---- Prefect --------------------------------------------------------------
 FLOW_NAME = "api-cloud-native-a1-pipeline"
 DEPLOYMENT_NAME = "every-2-min"
-SCHEDULE_SECONDS = 120  # assignment requirement: run every 2 minutes
+SCHEDULE_SECONDS = 120  # assignment item 1.5: run every 2 minutes

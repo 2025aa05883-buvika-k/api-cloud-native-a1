@@ -1,4 +1,5 @@
-"""Profile, impute, and normalize the dataset before EDA."""
+"""Data pre-processing (assignment item 1.3): summary statistics, data types, missing values,
+imputation of missing data, and normalization."""
 
 import pandas as pd
 

@@ -48,7 +48,7 @@ saved to `api/samples/*.json` (git-ignored) for the report.
 | `/runs/count` | total runs | 200 |
 | `/runs/{run_id}/logs` | log lines of one run | 200 |
 | `/summary` | flow + deployment + totals + last-20-runs-by-state in one call | 200 |
-| `/reports`, `/reports/{file}` | list / download the chart PNGs written by the pipeline | 200 |
+| `/reports`, `/reports/{file}` | list / download the chart PNGs saved by the pipeline | 200 |
 | unknown run or chart | | 404 |
 | invalid run id, `limit=0` | | 422 |
 | wrong/missing key (only if `CUSTOM_API_KEY` is set) | | 401 |
@@ -77,4 +77,4 @@ curl -H "X-API-Key: <CUSTOM_API_KEY>" http://127.0.0.1:8000/runs?limit=3     # w
 - [ ] One or two sentences on what each detail means
 - [ ] Say that B wraps A: the custom API calls Prefect's REST API and exposes a simpler, tailored interface
 
-Do **not** reuse the faculty example's `.env` (someone else's key and workspace); use your own Prefect account.
+Use your own Prefect account and API key, and never commit `.env`.

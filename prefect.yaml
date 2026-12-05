@@ -1,7 +1,8 @@
-# OPTIONAL - declarative deployment (faculty "Option D"). UNTESTED against Prefect Cloud.
-# The default, simpler route is `python deploy.py` (flow.serve), which needs no work pool.
+# OPTIONAL - declarative alternative to deploy.py (assignment item 1.5). Not used by the demo and
+# not tested against Prefect Cloud; the tested route is `python deploy.py` (flow.serve), which needs
+# no work pool.
 #
-# Use this only if the webinar/faculty expects `prefect deploy`:
+# To use this file instead:
 #   prefect cloud login
 #   prefect work-pool create wp1 --type process
 #   prefect worker start --pool wp1        # keep running in a second terminal
@@ -12,7 +13,7 @@ name: api-cloud-native-a1
 
 pull:
 - prefect.deployments.steps.git_clone:
-    repository: https://github.com/2025aa05883-buvika-k/api-cloud-native-a1.git
+    repository: https://github.com/2025aa05883-buvika-k/api-cloud-native-a1.git   # replace with this repo's URL
     branch: main
 
 deployments:

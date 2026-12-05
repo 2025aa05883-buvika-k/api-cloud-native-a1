@@ -1,10 +1,9 @@
 """
-PIPELINE (Prefect flow)                                    Owner: Member 3
+DataOps pipeline (assignment item 1.5): a Prefect flow that automates items 1.2 - 1.4.
 
-One Prefect task per activity, so every step shows up separately on the
-Prefect Cloud dashboard (same pattern as the faculty DataOps example):
+One Prefect task per activity, so every step shows up separately on the Prefect Cloud dashboard:
 
- ingest -> basic-stats -> impute -> normalize            (1.2 / 1.3 pre-processing)
+ ingest (1.2) -> basic-stats -> impute -> normalize                       (1.3 pre-processing)
  correlation(scaled) -> binning(clean) -> chi-square(binned)
         -> visualization(clean) -> encoding(scaled) -> feature-importance   (1.4 EDA)
 
@@ -12,10 +11,9 @@ Prefect Cloud dashboard (same pattern as the faculty DataOps example):
 Charts, bins and chi-square use the clean data so axes and bin edges are readable (hours, minutes,
 years); correlation, encoding and feature importance use the scaled data.
 
-Teammates DON'T edit this file - they edit their own file in stages/.
-
 Run once locally:        python pipeline.py
 Schedule every 2 min:    python deploy.py      (keep it running; see README)
+All activity is logged through the Prefect run logger and shown on the Prefect Cloud dashboard.
 """
 from prefect import flow, task
 

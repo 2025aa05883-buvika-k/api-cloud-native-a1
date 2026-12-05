@@ -1,5 +1,5 @@
 """
-Deploys the flow to Prefect Cloud with a 2-minute schedule.
+Deploys the flow to Prefect Cloud with a 2-minute schedule (assignment item 1.5, DataOps).
 
 Prereq (once):  prefect cloud login
 Then:           python deploy.py     <- leave this running; it executes the scheduled runs

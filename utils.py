@@ -12,9 +12,3 @@ def get_logger():
     except Exception:
         logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(message)s")
         return logging.getLogger("pipeline")
-
-
-def todo(owner: str, step: str) -> None:
-    """Placeholder marker: shows as a WARNING on the dashboard until the step is implemented.
-    Delete the call once you've implemented your function."""
-    get_logger().warning(f"[TODO - {owner}] '{step}' is not implemented yet; data passed through unchanged")
