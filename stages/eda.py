@@ -1,5 +1,6 @@
 """
-STAGE 3 - EXPLORATORY DATA ANALYSIS (assignment 1.4)       Owner: Member 2
+Exploratory data analysis (assignment item 1.4): correlation coefficients, relations between numeric
+and categorical features, binning, encoding, feature importance, and univariate / bivariate charts.
 
 Each function is its own Prefect task in pipeline.py. Order in the flow:
 

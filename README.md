@@ -10,14 +10,14 @@ Dataset: *Predict Online Gaming Behavior* (Kaggle, 40,034 players). Target: `Eng
 
 | Assignment item | Files | Status |
 |-----------------|-------|--------|
-| 1.1 - 1.2 Business problem, ingestion | `stages/ingestion.py`, `docs/MEMBER1_DATA_AND_PREPROCESSING.md` | Done |
+| 1.1 - 1.2 Business problem, ingestion | `stages/ingestion.py`, `docs/DATA_AND_PREPROCESSING.md` | Done |
 | 1.3 Pre-processing (stats, missing values, imputation, normalization) | `stages/preprocessing.py` | Done |
 | 1.4 EDA (correlation, chi-square/ANOVA, binning, encoding, feature importance, charts) | `stages/eda.py` | Done |
 | 1.5 DataOps: flow, 2-min schedule, Cloud dashboard logs | `pipeline.py`, `deploy.py` | Done |
 | 3.1 - 3.3 API access **A: Prefect built-in API** | `api/prefect_api.py`, `api/postman_collection.json` | Done |
 | 3.1 - 3.3 API access **B: custom API** | `api/custom_api.py`, `api/postman_collection.json` | Done |
 | Tests | `tests/` (22 tests, no network needed) | Passing |
-| Report + demo video | `docs/REPORT_CHECKLIST.md` | Team |
+| Report + demo video | `docs/REPORT_CHECKLIST.md` | See checklist |
 
 ```
 api-cloud-native-a1/
@@ -33,12 +33,12 @@ api-cloud-native-a1/
 │   ├── postman_collection.json   both approaches, with status-code tests
 │   └── README.md
 ├── tests/                 pytest (stages, flow end to end, custom API)
-├── docs/                  member docs + report checklist
+├── docs/                  data / pre-processing notes + report checklist
 ├── config.py, utils.py    shared settings / logger
 └── .env.example
 ```
 
-## Setup (everyone)
+## Setup
 ```bash
 git clone <repo-url> && cd api-cloud-native-a1
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
@@ -47,34 +47,10 @@ cp .env.example .env                                  # Windows: copy .env.examp
 python pipeline.py                                    # downloads the Kaggle dataset and runs locally
 pytest -q                                             # should pass
 ```
-`python pipeline.py` needs **no Prefect account** (Prefect starts a temporary local server).
-Unimplemented steps log a `[TODO - Member X]` warning and pass the data through, so the pipeline
-always runs end to end while parts are still being written.
-
-## The one rule: keep the function signatures
-Each stage takes/returns a DataFrame. Replace the body of **your** function; don't rename it or
-change its arguments, and the pipeline keeps working. Delete the `todo(...)` line once you've
-implemented it.
-
-| Function | Signature | Owner |
-|----------|-----------|-------|
-| `ingest_data` | `() -> DataFrame` | M1 |
-| `show_basic_stats` | `(df) -> None` | M1 |
-| `impute_missing` | `(df) -> DataFrame` | M1 |
-| `normalize_data` | `(df) -> DataFrame` | M1 |
-| `correlation_analysis`, `categorical_analysis`, `visualize` | `(df) -> None` | M2 |
-| `bin_features`, `encode_features` | `(df) -> DataFrame` | M2 |
-| `feature_importance` | `(encoded_df) -> None` | M2 |
-
-Order in the flow: ingest -> basic stats -> impute -> normalize -> correlation -> chi-square ->
-visualization -> binning -> encoding -> feature importance. Each function is its own Prefect task,
-so each appears separately on the dashboard. Want another step? Tell Member 3 and it gets wired in.
-
-- Use `log = get_logger(); log.info(...)` (not `print`) so output shows on the Prefect dashboard.
-- Save charts with `_save(fig, "name.png")` in `eda.py` (goes to `reports/`).
-- The flow downloads the selected Kaggle dataset and keeps an ignored local CSV at
-  `data/raw/dataset.csv` for offline runs. Set `USE_TOY_DATA=true` to run on toy data.
-  See [Member 1 data setup](docs/MEMBER1_DATA_AND_PREPROCESSING.md).
+`python pipeline.py` needs **no Prefect account** (Prefect starts a temporary local server). Charts are
+written to `reports/`. If the Kaggle download fails, the flow falls back to the cached copy at
+`data/raw/dataset.csv` (saved by the first successful run); on a first run **offline**, put the
+Kaggle CSV at that path. `USE_TOY_DATA=true` runs a tiny placeholder dataset instead.
 
 ## The pipeline (what runs, in order)
 
@@ -98,13 +74,14 @@ the clean data so axes and bin edges read in hours / minutes / years; correlatio
 importance use the scaled data (Pearson correlation and random forests do not change under scaling).
 The `*_bin` columns exist only for EDA and never reach feature importance.
 
-Rules for stage code: keep the function signatures, never modify the DataFrame you receive (copy first),
-and get the logger **inside** the function (`log = get_logger()`), otherwise the messages never reach the
-Prefect dashboard.
+Code conventions: every stage takes and returns a DataFrame (or `None` for reporting steps), never modifies
+the DataFrame it receives (it copies first), and gets its logger **inside** the function
+(`log = get_logger()`), otherwise the messages never reach the Prefect dashboard. Charts are saved to
+`reports/`.
 
 ## Run the 2-minute schedule on Prefect Cloud
 
-**Account + keys** (the professor asked everyone to use their own, never the shared example project's):
+**Account + keys** (use your own Prefect account and API key; never commit `.env`):
 1. Sign up (free) at https://app.prefect.cloud and create a workspace.
 2. Profile menu -> **API Keys** -> create one and copy it (shown once).
 3. `prefect cloud login -k <API_KEY>` (or `prefect cloud login` for browser login).
@@ -135,6 +112,3 @@ Both need at least a few completed runs on the workspace. For screenshots import
 3. Terminal 2: `python api/prefect_api.py`, then Postman folder **A**.
 4. Terminal 3: `python api/custom_api.py`, open http://127.0.0.1:8000/docs, then Postman folder **B**.
 5. Show `reports/` (charts) and `pytest -q`.
-
-## Git workflow
-Work on a branch (`git checkout -b m2-eda`), commit only your file(s), run `pytest -q`, push, open a PR.

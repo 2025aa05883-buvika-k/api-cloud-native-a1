@@ -97,7 +97,7 @@ def test_charts_are_written(player_df):
 
 def test_stages_also_work_on_the_toy_dataset(monkeypatch):
     """USE_TOY_DATA=true must still run end to end (different column names, numeric target)."""
-    from stages.ingestion import _placeholder_data
+    from stages.ingestion import _toy_data
     monkeypatch.setattr(config, "TARGET_COL", "churn")
-    toy = impute_missing(_placeholder_data())
+    toy = impute_missing(_toy_data())
     run_eda(toy)
