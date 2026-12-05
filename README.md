@@ -35,7 +35,7 @@ git clone <repo-url> && cd api-cloud-native-a1
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env                                  # Windows: copy .env.example .env
-python pipeline.py                                    # runs locally on a placeholder dataset
+python pipeline.py                                    # downloads the Kaggle dataset and runs locally
 pytest -q                                             # should pass
 ```
 `python pipeline.py` needs **no Prefect account** (Prefect starts a temporary local server).
@@ -63,8 +63,9 @@ so each appears separately on the dashboard. Want another step? Tell Member 3 an
 
 - Use `log = get_logger(); log.info(...)` (not `print`) so output shows on the Prefect dashboard.
 - Save charts with `_save(fig, "name.png")` in `eda.py` (goes to `reports/`).
-- Real dataset: put the CSV at `data/raw/dataset.csv`, set `USE_TOY_DATA=false`, `TARGET_COL=<column>`
-  and `DROP_COLS=<id columns>` in `.env`.
+- The flow downloads the selected Kaggle dataset and keeps an ignored local CSV at
+  `data/raw/dataset.csv` for offline runs. Set `USE_TOY_DATA=true` to run on toy data.
+  See [Member 1 data setup](docs/MEMBER1_DATA_AND_PREPROCESSING.md).
 
 ## Git workflow
 - Work on a branch (`git checkout -b m2-eda`), commit only **your** file(s), push, tell Member 3.
