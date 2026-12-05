@@ -13,7 +13,7 @@ name: api-cloud-native-a1
 
 pull:
 - prefect.deployments.steps.git_clone:
-    repository: https://github.com/<your-github-user>/api-cloud-native-a1.git   # replace with this repo's URL
+    repository: https://github.com/2025aa05883-buvika-k/api-cloud-native-a1.git   # replace with this repo's URL
     branch: main
 
 deployments:
