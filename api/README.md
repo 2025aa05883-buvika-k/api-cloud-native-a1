@@ -1,47 +1,80 @@
-# API access guide (Person 4)
+# API access (assignment 3.1 - 3.3)
 
-Prefect Cloud exposes a REST API for everything you see on the dashboard.
+Two approaches, so either is covered whichever the grader expects ("use built-in APIs" / "custom API"):
 
-**Base URL** (from `.env`):
-`https://api.prefect.cloud/api/accounts/<ACCOUNT_ID>/workspaces/<WORKSPACE_ID>`
-**Auth header:** `Authorization: Bearer <PREFECT_API_KEY>`
+| | A. Prefect built-in REST API | B. Custom API |
+|---|---|---|
+| What | Prefect Cloud's own REST API (what the dashboard uses) | Our FastAPI service with endpoints we designed |
+| Code | `prefect_api.py` | `custom_api.py` |
+| Run | `python api/prefect_api.py` | `python api/custom_api.py` -> http://127.0.0.1:8000/docs |
+| Needs | API key + workspace URL | same (it reads Prefect for you) |
+| Client | script + Postman folder **A** | Swagger UI (`/docs`) + Postman folder **B** |
 
-Find `<ACCOUNT_ID>` and `<WORKSPACE_ID>` in the Prefect Cloud URL when you open your workspace,
-or run `prefect config view` after `prefect cloud login` (shows `PREFECT_API_URL`).
-Create the API key in Prefect Cloud -> profile -> API Keys.
+Setup: `PREFECT_API_KEY` + `PREFECT_API_URL` (or `PREFECT_ACCOUNT_ID` + `PREFECT_WORKSPACE_ID`) in `.env`,
+or just run `prefect cloud login` first. Base URL:
+`https://api.prefect.cloud/api/accounts/<ACCOUNT_ID>/workspaces/<WORKSPACE_ID>`, header
+`Authorization: Bearer <PREFECT_API_KEY>`. The pipeline must have run on that workspace (`python deploy.py`).
 
-## Endpoints to test (assignment 3.1 - 3.3)
+## A. Prefect built-in API
 
-| # | Method + path | What it returns | Expected status |
-|---|---------------|-----------------|-----------------|
-| 1 | `POST /flows/filter` + `GET /flows/<id>` | Flow name, id, created time | 200 |
-| 2 | `POST /deployments/filter` + `GET /deployments/<id>` | Deployment name, schedule (120 s), tags, work pool | 200 |
-| 3 | `POST /flow_runs/filter` | Recent runs with state (Completed/Failed) | 200 |
-| 4 | `POST /flow_runs/count` | Total number of runs | 200 |
-| 5 | `POST /logs/filter` | Log lines of a run | 200 |
-| 6 | `GET /flows/<bad-uuid>` | Error (negative test) | 404 |
-| 7 | `POST /flows/filter` with a wrong key | Error (negative test) | 401/403 |
+| # | Call | Returns | Status |
+|---|------|---------|--------|
+| 1 | `POST /flows/filter` then `GET /flows/{id}` | flow name, id, created | 200 |
+| 2 | `POST /deployments/filter` then `GET /deployments/{id}` | deployment name, status, paused, tags, schedule (every 120 s), entrypoint | 200 |
+| 3 | `POST /flow_runs/filter` | latest runs: name, state, start time, duration | 200 |
+| 4 | `POST /flow_runs/count` | total number of runs | 200 |
+| 5 | `POST /logs/filter` | log lines of a run (the EDA findings) | 200 |
+| 6 | `GET /flows/<random uuid>` | negative test | 404 |
+| 7 | `POST /flows/filter` with body `{"limit": "abc"}` | negative test | 422 |
+| 8 | `POST /flows/filter` with a wrong key | negative test (Cloud only) | 401/403 |
 
-The assignment needs **at least four** details displayed, so 1-4 is enough; 5 and 6 are a bonus.
+Runs are filtered with `state.type not_any_ [SCHEDULED]`: while `deploy.py` is running, Prefect pre-creates
+*future* scheduled runs (no start time) that would otherwise appear first and hide the real runs.
 
-## Two ways to do it
+`python api/prefect_api.py` prints the details (flow, deployment + schedule, run count, latest runs, log
+lines), every method/path/status code, and PASS/FAIL for the negative tests. Each request and response is
+saved to `api/samples/*.json` (git-ignored) for the report.
 
-**A. Script (fast):** implement the TODO functions in `api/prefect_api.py` (skeleton provided, with the
-`call()` helper that prints status codes and saves request/response JSON into `api/samples/`).
+## B. Custom API
 
-**B. Postman / Bruno / Insomnia (for screenshots - "API client"):**
-1. New request -> method + `<BASE_URL><path>`
-2. Authorization tab -> Bearer Token -> paste API key
-3. For `POST` endpoints: Body -> raw -> JSON -> `{"limit": 5}`
-4. Send, then screenshot request, status code and response.
+`python api/custom_api.py` starts it on port 8000; open http://127.0.0.1:8000/docs for the interactive page.
+
+| Endpoint (GET) | Returns | Status |
+|----------------|---------|--------|
+| `/health` | service status | 200 |
+| `/flow` | flow id, name, created | 200 |
+| `/deployment` | name, status, paused, schedule, tags, entrypoint | 200 |
+| `/runs?limit=5` | latest runs with state and duration | 200 |
+| `/runs/count` | total runs | 200 |
+| `/runs/{run_id}/logs` | log lines of one run | 200 |
+| `/summary` | flow + deployment + totals + last-20-runs-by-state in one call | 200 |
+| `/reports`, `/reports/{file}` | list / download the chart PNGs written by the pipeline | 200 |
+| unknown run or chart | | 404 |
+| invalid run id, `limit=0` | | 422 |
+| wrong/missing key (only if `CUSTOM_API_KEY` is set) | | 401 |
+| Prefect unreachable / key rejected / not configured | | 502 / 502 / 503 |
+
+```bash
+curl http://127.0.0.1:8000/summary
+curl -H "X-API-Key: <CUSTOM_API_KEY>" http://127.0.0.1:8000/runs?limit=3     # when a key is set
+```
+`/reports` reads the local `reports/` folder, so it shows charts when the API runs on the same machine as the pipeline.
+
+## Postman (the "API client" for 3.3)
+1. Import `api/postman_collection.json`.
+2. Collection **Variables**: set `base_url` (workspace URL above) and `api_key`; `custom_url` defaults to
+   `http://127.0.0.1:8000`.
+3. Run folder **A** in order (requests 1-5 fill `flow_id`, `deployment_id`, `flow_run_id` automatically).
+   Start `python api/custom_api.py`, then run folder **B**.
+4. Each request has a test that checks the status code (Test Results tab). Screenshot the request, the
+   response and the passing tests. The "wrong API key" request only passes on Cloud (a local Prefect server
+   has no authentication).
 
 ## Report checklist
-- [ ] Screenshot of each request + response + status code (Postman)
-- [ ] Table of endpoint / method / status code
-- [ ] At least one 404 or 401 (wrong key) negative test
-- [ ] Short explanation of what each detail means
+- [ ] Screenshot of each request + response + status code, for A and B
+- [ ] Table of endpoint / method / status code (the tables above)
+- [ ] At least one 404 and one 401/403 negative test (plus 422)
+- [ ] One or two sentences on what each detail means
+- [ ] Say that B wraps A: the custom API calls Prefect's REST API and exposes a simpler, tailored interface
 
-## Reference
-The faculty example (`04_dataops_pipeline/flows/flowAPI.py` and `deploymentAPI.py`) uses the same
-endpoints. Do **not** reuse its `.env` (it contains someone else's key and workspace IDs); create your own
-Prefect account and keys, as the professor instructed.
+Do **not** reuse the faculty example's `.env` (someone else's key and workspace); use your own Prefect account.

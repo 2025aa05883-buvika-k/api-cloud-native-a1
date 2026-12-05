@@ -4,9 +4,13 @@ PIPELINE (Prefect flow)                                    Owner: Member 3
 One Prefect task per activity, so every step shows up separately on the
 Prefect Cloud dashboard (same pattern as the faculty DataOps example):
 
- ingest -> basic-stats -> impute -> normalize            (1.3 pre-processing)
-        -> correlation -> chi-square -> visualization
-        -> binning -> encoding -> feature-importance     (1.4 EDA)
+ ingest -> basic-stats -> impute -> normalize            (1.2 / 1.3 pre-processing)
+ correlation(scaled) -> binning(clean) -> chi-square(binned)
+        -> visualization(clean) -> encoding(scaled) -> feature-importance   (1.4 EDA)
+
+"clean" = after imputation, original units. "scaled" = after min-max normalization.
+Charts, bins and chi-square use the clean data so axes and bin edges are readable (hours, minutes,
+years); correlation, encoding and feature importance use the scaled data.
 
 Teammates DON'T edit this file - they edit their own file in stages/.
 
@@ -77,17 +81,17 @@ def ds_pipeline():
     log = get_logger()
     log.info("Pipeline started")
 
-    df = ingest_task()
-    basic_stats_task(df)
-    df = impute_task(df)
-    df = normalize_task(df)
+    raw = ingest_task()
+    basic_stats_task(raw)
+    clean = impute_task(raw)
+    scaled = normalize_task(clean)
 
-    correlation_task(df)
-    categorical_task(df)
-    visualize_task(df)
-    df = binning_task(df)
-    df = encoding_task(df)
-    feature_importance_task(df)
+    correlation_task(scaled)
+    binned = binning_task(clean)
+    categorical_task(binned)
+    visualize_task(clean)
+    encoded = encoding_task(scaled)
+    feature_importance_task(encoded)
 
     log.info("Pipeline finished successfully")
 
