@@ -8,7 +8,7 @@ A game product team wants to understand which gameplay behaviors are associated 
 
 The dataset used is `online_gaming_behavior_dataset.csv`, as listed in the notebook’s Input tab. [Player Engagement Analysis & Prediction on Kaggle](https://www.kaggle.com/code/sulaniishara/player-engagement-analysis-prediction/input)
 
-Rabie El Kharoua published the source data as *Predict Online Gaming Behavior Dataset*, version 1, under CC BY 4.0. The bundled CSV is an unmodified copy of the source file, placed at the repository’s expected path. [Original Kaggle dataset](https://www.kaggle.com/datasets/rabieelkharoua/predict-online-gaming-behavior-dataset) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+Rabie El Kharoua published the source data as *Predict Online Gaming Behavior Dataset*, version 1, under CC BY 4.0. The pipeline downloads this file itself; it keeps an unmodified local copy at `data/raw/dataset.csv` (git-ignored). [Original Kaggle dataset](https://www.kaggle.com/datasets/rabieelkharoua/predict-online-gaming-behavior-dataset) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 The source has 40,034 rows, 13 columns, 40,034 unique player IDs, and zero duplicate rows or missing values. The engagement labels are Low (10,324), Medium (19,374), and High (10,336). Ingestion checks that the configured target exists and has no missing labels. It removes the configured identifier, `PlayerID`, and passes 40,034 rows and 12 columns to preprocessing.
 

@@ -101,3 +101,30 @@ def test_stages_also_work_on_the_toy_dataset(monkeypatch):
     monkeypatch.setattr(config, "TARGET_COL", "churn")
     toy = impute_missing(_toy_data())
     run_eda(toy)
+
+
+def test_stages_save_their_results_as_valid_json(player_df):
+    import json
+    import results_store
+    clean = impute_missing(player_df)
+    scaled = normalize_data(clean)
+    show_basic_stats(player_df)
+    run_eda(clean)
+    encode_features(scaled)
+    raw = results_store.results_path().read_text(encoding="utf8")
+    assert "NaN" not in raw and "Infinity" not in raw
+    saved = json.loads(raw)
+    assert {"dataset", "imputation", "normalization", "correlation", "binning", "chi_square", "anova",
+            "encoding", "feature_importance"} <= set(saved)
+    assert saved["encoding"]["target_mapping"] == {"Low": 0, "Medium": 1, "High": 2}
+
+
+def test_a_problem_saving_results_never_breaks_a_stage(player_df, monkeypatch):
+    import results_store
+
+    def locked(*args, **kwargs):
+        raise PermissionError("file is locked")  # e.g. a cloud-sync client holding the file on Windows
+
+    monkeypatch.setattr(results_store.os, "replace", locked)
+    scaled = normalize_data(impute_missing(player_df))
+    assert scaled.shape == player_df.shape

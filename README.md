@@ -1,8 +1,9 @@
 # AIMLCZG549 - Assignment I: Cloud-native Data Pipeline (Prefect)
 
 A Prefect flow that runs **ingest -> pre-process -> EDA** every **2 minutes** on Prefect Cloud, with all
-logs on the Cloud dashboard, plus **two ways of API access** to the deployed flow (Prefect's built-in
-REST API and our own custom API).
+logs on the Cloud dashboard, plus **two ways of API access**: Prefect's built-in REST API called directly
+(flow, deployment, runs, logs) and our own custom API that serves those Prefect details together with the
+pipeline's EDA / pre-processing results.
 
 Dataset: *Predict Online Gaming Behavior* (Kaggle, 40,034 players). Target: `EngagementLevel` (Low / Medium / High).
 
@@ -15,8 +16,8 @@ Dataset: *Predict Online Gaming Behavior* (Kaggle, 40,034 players). Target: `Eng
 | 1.4 EDA (correlation, chi-square/ANOVA, binning, encoding, feature importance, charts) | `stages/eda.py` | Done |
 | 1.5 DataOps: flow, 2-min schedule, Cloud dashboard logs | `pipeline.py`, `deploy.py` | Done |
 | 3.1 - 3.3 API access **A: Prefect built-in API** | `api/prefect_api.py`, `api/postman_collection.json` | Done |
-| 3.1 - 3.3 API access **B: custom API** | `api/custom_api.py`, `api/postman_collection.json` | Done |
-| Tests | `tests/` (22 tests, no network needed) | Passing |
+| 3.1 - 3.3 API access **B: custom API** (Prefect details + EDA / pre-processing results) | `api/custom_api.py`, `results_store.py`, `api/postman_collection.json` | Done |
+| Tests | `tests/` (33 tests, no network needed) | Passing |
 | Report + demo video | `docs/REPORT_CHECKLIST.md` | See checklist |
 
 ```
@@ -29,12 +30,13 @@ api-cloud-native-a1/
 ├── deploy.py              2-minute schedule on Prefect Cloud
 ├── api/
 │   ├── prefect_api.py     Approach A: Prefect built-in REST API (script)
-│   ├── custom_api.py      Approach B: our own FastAPI service
+│   ├── custom_api.py      Approach B: our own FastAPI service (/pipeline/*, /eda/*, /preprocess)
 │   ├── postman_collection.json   both approaches, with status-code tests
 │   └── README.md
 ├── tests/                 pytest (stages, flow end to end, custom API)
 ├── docs/                  data / pre-processing notes + report checklist
 ├── config.py, utils.py    shared settings / logger
+├── results_store.py       saves each stage's results as JSON (read by the custom API)
 └── .env.example
 ```
 
@@ -44,8 +46,8 @@ git clone <repo-url> && cd api-cloud-native-a1
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env                                  # Windows: copy .env.example .env
-python pipeline.py                                    # downloads the Kaggle dataset and runs locally
-pytest -q                                             # should pass
+python pipeline.py                                    # downloads the Kaggle data and runs the flow locally
+pytest -q                                             # 33 tests, ~30 s, no internet needed
 ```
 `python pipeline.py` needs **no Prefect account** (Prefect starts a temporary local server). Charts are
 written to `reports/`. If the Kaggle download fails, the flow falls back to the cached copy at
@@ -102,7 +104,10 @@ resumes it. `prefect.yaml` is an optional, untested alternative (`prefect deploy
 python api/prefect_api.py     # A: Prefect built-in REST API -> prints flow, deployment, runs, logs, negative tests
 python api/custom_api.py      # B: our own API on http://127.0.0.1:8000  (interactive docs at /docs)
 ```
-Both need at least a few completed runs on the workspace. For screenshots import
+**A** needs a few completed runs on your Prefect workspace. **B** has two parts: `/pipeline/*` retrieves the
+same Prefect details through the built-in API (same credentials as A), and `/eda/*`, `/dataset`, `/preprocess`
+serve the results that every pipeline run saves to `reports/pipeline_results.json` (no Prefect access needed;
+run `python pipeline.py` or `python deploy.py` on the same machine first). For screenshots import
 `api/postman_collection.json` into Postman (each request has a status-code test).
 
 ## Demo checklist
@@ -110,5 +115,6 @@ Both need at least a few completed runs on the workspace. For screenshots import
 2. Terminal 1: `python deploy.py`. Wait for 3+ runs. Show the Cloud dashboard: deployment + schedule,
    run list, one run's 10 task runs and its logs (chi-square table, feature importance).
 3. Terminal 2: `python api/prefect_api.py`, then Postman folder **A**.
-4. Terminal 3: `python api/custom_api.py`, open http://127.0.0.1:8000/docs, then Postman folder **B**.
+4. Terminal 3: `python api/custom_api.py`, open http://127.0.0.1:8000/docs. Try `/pipeline/status`, `/eda/summary`,
+   `/eda/feature-importance` and `POST /preprocess`, then Postman folder **B**.
 5. Show `reports/` (charts) and `pytest -q`.
