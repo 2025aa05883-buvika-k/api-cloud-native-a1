@@ -43,6 +43,7 @@ from sklearn.model_selection import train_test_split  # noqa: E402
 from sklearn.preprocessing import LabelEncoder  # noqa: E402
 
 import config  # noqa: E402
+from results_store import record  # noqa: E402
 from utils import get_logger  # noqa: E402
 
 BIN_SUFFIX = "_bin"
@@ -125,7 +126,14 @@ def correlation_analysis(df: pd.DataFrame) -> None:
     log.info(f"Pearson correlation matrix ({corr.shape[0]} numeric columns):\n{corr.round(2).to_string()}")
     if pairs.empty:
         log.info("Fewer than two numeric columns - no correlations to report")
+        record("correlation", {"method": "pearson", "matrix": corr.round(4).to_dict(),
+                               "strongest_pairs": [], "strong_pairs": []})
         return
+    ranked = pairs.reindex(pairs.abs().sort_values(ascending=False).index)
+    as_records = lambda series: [{"feature_1": a, "feature_2": b, "r": round(r, 4)} for (a, b), r in series.items()]
+    record("correlation", {"method": "pearson", "threshold": 0.7, "matrix": corr.round(4).to_dict(),
+                           "strongest_pairs": as_records(ranked.head(5)),
+                           "strong_pairs": as_records(ranked[ranked.abs() > 0.7])})
     strong = pairs[pairs.abs() > 0.7]
     if len(strong):
         listing = ", ".join(f"{a} & {b} (r={r:.2f})" for (a, b), r in strong.items())
@@ -150,7 +158,7 @@ def categorical_analysis(df: pd.DataFrame) -> None:
         return
     continuous, categorical, bin_cols = _split_features(df)
 
-    rows = []
+    rows, chi_records = [], []
     for col in categorical + bin_cols:
         counts = pd.crosstab(df[col], df[target])
         counts = counts.loc[(counts.sum(axis=1) > 0).to_numpy(), (counts.sum(axis=0) > 0).to_numpy()]
@@ -162,15 +170,19 @@ def categorical_analysis(df: pd.DataFrame) -> None:
         rows.append({"feature": col, "type": "binned numeric" if col in bin_cols else "categorical",
                      "chi2": round(chi2, 2), "dof": dof, "p_value": _fmt_p(p),
                      "cramers_v": round(v, 4), "significant": p < ALPHA})
+        chi_records.append({"feature": col, "type": rows[-1]["type"], "chi2": float(chi2), "dof": int(dof),
+                            "p_value": float(p), "cramers_v": v, "significant": bool(p < ALPHA)})
     if rows:
         table = pd.DataFrame(rows).sort_values("cramers_v", ascending=False)
         log.info(f"Chi-square test of independence vs {target} (alpha={ALPHA}; "
                  f"Cramer's V < 0.1 = negligible association):\n{table.to_string(index=False)}")
     else:
         log.info("No categorical features available for chi-square")
+    record("chi_square", {"target": target, "alpha": ALPHA,
+                          "results": sorted(chi_records, key=lambda r: r["cramers_v"], reverse=True)})
 
     levels = _target_order(df)
-    rows = []
+    rows, anova_records = [], []
     for col in continuous:
         groups = [df.loc[df[target] == lvl, col].dropna() for lvl in levels]
         groups = [g for g in groups if len(g) > 1]
@@ -181,11 +193,18 @@ def categorical_analysis(df: pd.DataFrame) -> None:
         eta2 = (f_stat * (k - 1)) / (f_stat * (k - 1) + (n - k)) if np.isfinite(f_stat) else float("nan")
         rows.append({"feature": col, "F": round(f_stat, 2), "p_value": _fmt_p(p),
                      "eta_squared": round(eta2, 4), "significant": p < ALPHA})
+        anova_records.append({"feature": col, "f_statistic": float(f_stat), "p_value": float(p),
+                              "eta_squared": eta2, "significant": bool(p < ALPHA)})
+    group_means = {}
     if rows:
         table = pd.DataFrame(rows).sort_values("eta_squared", ascending=False)
         log.info(f"One-way ANOVA: continuous feature vs {target}:\n{table.to_string(index=False)}")
         means = df.groupby(target)[continuous].mean().reindex(levels).round(3)
+        group_means = means.to_dict(orient="index")
         log.info(f"Mean of each continuous feature by {target}:\n{means.to_string()}")
+    record("anova", {"target": target, "alpha": ALPHA,
+                     "results": sorted(anova_records, key=lambda r: r["eta_squared"], reverse=True),
+                     "group_means": group_means})
 
 
 # --------------------------------------------------------------------------- 1.4 visualization
@@ -261,12 +280,14 @@ def bin_features(df: pd.DataFrame) -> pd.DataFrame:
     log = get_logger()
     result = df.copy()
     continuous, _, _ = _split_features(df)
-    lines = []
+    lines, saved = [], {}
     for col in continuous:
         result[f"{col}{BIN_SUFFIX}"] = pd.cut(df[col], bins=N_BINS, precision=2)
         counts = result[f"{col}{BIN_SUFFIX}"].value_counts(sort=False)
+        saved[col] = [{"interval": str(interval), "count": int(n)} for interval, n in counts.items()]
         lines.append(f"  {col}: " + ", ".join(f"{interval}={n}" for interval, n in counts.items()))
     log.info(f"Equal-width binning ({N_BINS} bins) of {len(continuous)} numeric features:\n" + "\n".join(lines))
+    record("binning", {"method": "equal-width", "bins": N_BINS, "features": saved})
     return result
 
 
@@ -283,11 +304,20 @@ def encode_features(df: pd.DataFrame) -> pd.DataFrame:
     """Target -> integers (Low=0, Medium=1, High=2); other categoricals -> one-hot. Drops *_bin."""
     log = get_logger()
     result = df.drop(columns=[c for c in df.columns if c.endswith(BIN_SUFFIX)])
-    result[config.TARGET_COL] = _encode_target(result[config.TARGET_COL])
+    original_target = result[config.TARGET_COL]
+    result[config.TARGET_COL] = _encode_target(original_target)
+    mapping = None
+    if not pd.api.types.is_numeric_dtype(original_target):
+        mapping = dict(sorted({str(a): int(b) for a, b in zip(original_target, result[config.TARGET_COL])}.items(),
+                              key=lambda item: item[1]))
     cat_cols = list(result.select_dtypes(exclude=["number", "bool"]).columns)
+    levels = {c: sorted(str(v) for v in result[c].dropna().unique()) for c in cat_cols}
     result = pd.get_dummies(result, columns=cat_cols, dtype=int)
     log.info(f"Encoded target {config.TARGET_COL!r} as integers; one-hot encoded {cat_cols} -> "
              f"{result.shape[0]} rows x {result.shape[1]} columns")
+    record("encoding", {"target": config.TARGET_COL, "target_mapping": mapping, "categorical_levels": levels,
+                        "feature_columns": [c for c in result.columns if c != config.TARGET_COL],
+                        "rows": result.shape[0], "columns": result.shape[1]})
     return result
 
 
@@ -313,6 +343,9 @@ def feature_importance(df: pd.DataFrame) -> None:
              f"(always predicting the majority class gives {baseline:.3f})")
     log.info(f"Top 10 features by impurity importance:\n{impurity.head(10).round(4).to_string()}")
     log.info(f"Top 10 features by permutation importance (held-out data):\n{permutation.head(10).round(4).to_string()}")
+    record("feature_importance", {"model": "RandomForestClassifier", "n_features": X.shape[1],
+                                  "test_accuracy": accuracy, "majority_baseline": baseline,
+                                  "impurity": impurity.round(5), "permutation": permutation.round(5)})
 
     fig, axes = plt.subplots(1, 2, figsize=(13, 5))
     for ax, series, title in ((axes[0], impurity, "Impurity importance"),

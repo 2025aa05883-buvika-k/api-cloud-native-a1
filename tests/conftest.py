@@ -42,3 +42,25 @@ def player_settings(monkeypatch, tmp_path):
 def player_df() -> pd.DataFrame:
     """What the pipeline sees after ingestion: 12 columns, PlayerID already dropped."""
     return make_player_frame().drop(columns=["PlayerID"])
+
+
+@pytest.fixture(scope="module")
+def pipeline_results(tmp_path_factory):
+    """Run every stage once on synthetic data; returns (reports folder, raw frame, encoded frame)."""
+    from stages import (bin_features, categorical_analysis, correlation_analysis, encode_features,
+                        feature_importance, impute_missing, normalize_data, show_basic_stats, visualize)
+    reports = tmp_path_factory.mktemp("reports")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(config, "USE_TOY_DATA", False)
+        mp.setattr(config, "TARGET_COL", "EngagementLevel")
+        mp.setattr(config, "REPORTS_DIR", reports)
+        raw = make_player_frame().drop(columns=["PlayerID"])
+        show_basic_stats(raw)
+        clean = impute_missing(raw)
+        scaled = normalize_data(clean)
+        correlation_analysis(scaled)
+        categorical_analysis(bin_features(clean))
+        visualize(clean)
+        encoded = encode_features(scaled)
+        feature_importance(encoded)
+    return reports, raw, encoded
